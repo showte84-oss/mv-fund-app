@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>အဖွဲ့ဝင်များ ရံပုံငွေ နှင့် အသုံးစရိတ်</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        /* အခြေခံဒီဇိုင်း */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { background-color: white; width: 100%; max-width: 650px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); padding: 20px; position: relative; overflow: hidden;}
+
+        .header-controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; border-bottom: 2px solid #eee; padding-bottom: 15px;}
+        .account-selector { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #e3f2fd; padding: 10px; border-radius: 8px; }
+        .admin-controls { display: flex; justify-content: space-between; gap: 10px; }
+        
+        /* Admin မှသာ မြင်ရမည့်အရာများ */
+        body:not(.admin-active) .admin-only { display: none !important; }
+
+        h2 { text-align: center; color: #333; margin-bottom: 20px; margin-top: 5px; }
+        .cloud-badge { display: inline-block; font-size: 12px; background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 12px; vertical-align: middle; margin-left: 10px;}
+
+        .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #ddd; }
+        .tab-btn { flex: 1; background: none; border: none; padding: 10px; font-size: 15px; cursor: pointer; font-weight: bold; color: #777; transition: 0.3s; }
+        .tab-btn.active { color: #4CAF50; border-bottom: 3px solid #4CAF50; }
+
+        input, select { padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; outline: none; width: 100%; font-family: inherit; font-size: 15px; }
+        .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; transition: 0.2s; }
+        .btn-sm { padding: 6px 10px; font-size: 13px; }
+        .btn-add { background-color: #4CAF50; }
+        .btn-expense { background-color: #f44336; }
+        .btn-primary { background-color: #2196F3; }
+        .btn-secondary { background-color: #FF9800; }
+        .btn-danger { background-color: #9e9e9e; }
+        .btn-auth { background-color: #607D8B; }
+        
+        .action-cell { display: flex; justify-content: center; gap: 8px; align-items: center; border: none;}
+        .btn-icon { padding: 6px 10px; font-size: 14px; border-radius: 4px; border: none; cursor: pointer; color: white; transition: 0.2s; display: inline-flex; align-items: center; }
+        .btn-edit { background-color: #FFC107; color: #000; }
+        .btn-delete { background-color: #f44336; color: white; }
+
+        ul { list-style-type: none; padding: 0; margin: 0; }
+        li { background-color: #fff; border: 1px solid #ddd; margin-bottom: 10px; padding: 10px 15px; border-radius: 5px; font-size: 17px; color: #555; transition: 0.3s; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+        
+        .avatar { background-color: #4CAF50; color: white; width: 35px; height: 35px; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-right: 15px; font-weight: bold; font-size: 16px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; vertical-align: middle; }
+        th { background-color: #4CAF50; color: white; }
+        tfoot th { background-color: #333; color: white; text-align: right; padding-right: 15px; }
+        tfoot th:last-child { text-align: center; }
+
+        .modal { display: none; position: fixed; z-index: 10; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); overflow-y: auto;}
+        .modal-content { background-color: #fefefe; margin: 5% auto; padding: 20px; border: 1px solid #888; width: 95%; max-width: 500px; border-radius: 10px; }
+        .close-btn { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; margin-top: -10px;}
+
+        .stacked-form { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; margin-bottom: 20px; background-color: #f9f9f9; padding: 15px; border-radius: 8px; border: 1px solid #eee; }
+        .input-with-icon { display: flex; align-items: center; border: 1px solid #ccc; border-radius: 5px; padding: 0 10px; background: white; }
+        .input-with-icon input { border: none; padding: 10px; width: 100%; }
+
+        .directory-box { background-color: #e9ecef; padding: 15px; border-radius: 8px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .directory-row { display: flex; gap: 5px; align-items: center; }
+
+        .dashboard { display: flex; gap: 10px; margin-bottom: 20px; }
+        .dash-card { flex: 1; padding: 15px 5px; border-radius: 8px; text-align: center; color: white; font-weight: bold; font-size: 14px; }
+        .dash-card span { font-size: 18px; display: block; margin-top: 8px; }
+        .bg-income { background-color: #4CAF50; }
+        .bg-expense { background-color: #f44336; }
+        .bg-balance { background-color: #2196F3; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        
+        .chart-container { margin-top: 25px; padding-top: 15px; border-top: 2px solid #eee; }
+        .chart-wrapper { width: 100%; }
+        .chart-inner { width: 100%; height: 180px; } 
+
+        /* အောင်မြင်ကြောင်း အသိပေးသည့် စနစ် (Toast Notification) */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #4CAF50;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 14px 20px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 15px;
+            font-weight: bold;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.4s, bottom 0.4s;
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+        #toast.error { background-color: #f44336; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="appContainer">
+        <div class="header-controls">
+            <div class="account-selector">
+                <strong style="white-space: nowrap; color: #333;">📂 Account :</strong>
+                <select id="accountSelect" onchange="changeAccount()" style="flex: 1; min-width: 130px;"></select>
+                
+                <div class="admin-only" style="display: flex; gap: 5px; align-items: center;">
+                    <button class="btn-icon btn-edit" onclick="editAccountName()" title="Account အမည်ပြင်မည်">✏️</button>
+                    <button class="btn-icon btn-delete" onclick="deleteCurrentAccount()" title="ယခု Account ကိုဖျက်မည်">🗑️</button>
+                    <button class="btn btn-primary btn-sm" style="white-space: nowrap; margin-left: 5px;" onclick="createNewAccount()">➕ အသစ်</button>
+                </div>
+            </div>
+            
+            <div class="admin-controls">
+                <button id="adminToggleBtn" class="btn btn-auth" style="flex:1;" onclick="toggleAdmin()">🔒 Admin အဖြစ် ဝင်မည်</button>
+                <button class="btn btn-secondary admin-only" style="flex:1;" onclick="changePassword()">🔑 Password ပြောင်းမည်</button>
+            </div>
+        </div>
+
+        <h2 id="mainTitle">⏳ ဒေတာများကို ရယူနေပါသည်...</h2>
+
+        <div class="tabs">
+            <button class="tab-btn active" id="btnMembers" onclick="switchTab('members')">👥 အဖွဲ့ဝင်များ</button>
+            <button class="tab-btn" id="btnExpenses" onclick="switchTab('expenses')">💸 အသုံးစရိတ်</button>
+            <button class="tab-btn" id="btnSummary" onclick="switchTab('summary')">📊 အနှစ်ချုပ်</button>
+        </div>
+
+        <div id="membersView">
+            <div class="admin-only" style="text-align: right; margin-bottom: 15px;">
+                <button class="btn btn-add" onclick="addMember()">+ အဖွဲ့ဝင်သစ် ထည့်မည်</button>
+            </div>
+            <ul id="memberList"></ul>
+            <div class="chart-container">
+                <h3 style="text-align: center; color: #555; font-size: 14px;">အဖွဲ့ဝင်များ၏ ထည့်ဝင်ငွေ အချိုးအစား</h3>
+                <div class="chart-wrapper">
+                    <div class="chart-inner" id="chartInner">
+                        <canvas id="fundChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="expensesView" style="display: none;">
+            <div class="directory-box">
+                <span style="font-size: 13px; font-weight: bold; color: #555;">📁 Directory (Project)</span>
+                <div class="directory-row">
+                    <select id="projectSelect" style="flex: 1;" onchange="renderExpenses()"></select>
+                    <button class="btn-icon btn-edit admin-only" onclick="editProjectTitle()" title="နာမည်ပြင်မည်">✏️</button>
+                    <button class="btn-icon btn-delete admin-only" onclick="deleteProject()" title="ဖျက်မည်">🗑️</button>
+                </div>
+                <div class="directory-row admin-only" style="margin-top: 5px;">
+                    <input type="text" id="newProjectInput" style="flex: 1;" placeholder="Directory အသစ်ရေးပါ">
+                    <button class="btn btn-primary" onclick="addProject()" title="အသစ်ဖွင့်မည်">➕</button>
+                </div>
+            </div>
+
+            <div class="stacked-form admin-only">
+                <div class="input-with-icon"><span>📅</span><input type="date" id="expenseDate"></div>
+                <input type="text" id="expenseDesc" placeholder="အကြောင်းအရာ">
+                <input type="number" id="expenseAmount" placeholder="ပမာဏ (ဥပမာ - 15000)">
+                <input type="hidden" id="editExpenseId">
+                <button class="btn btn-expense" id="btnSaveExpense" onclick="saveExpense()">💾 စာရင်းသွင်းမည်</button>
+            </div>
+
+            <table>
+                <thead><tr><th>ရက်စွဲ</th><th>အကြောင်းအရာ</th><th>ပမာဏ</th><th class="admin-only"></th></tr></thead>
+                <tbody id="expenseTableBody"></tbody>
+            </table>
+        </div>
+
+        <div id="summaryView" style="display: none;">
+            <div class="dashboard">
+                <div class="dash-card bg-income">စုစုပေါင်း ဝင်ငွေ<br><span id="sumIncome">0 Ks</span></div>
+                <div class="dash-card bg-expense">စုစုပေါင်း အသုံးစရိတ်<br><span id="sumExpense">0 Ks</span></div>
+                <div class="dash-card bg-balance">လက်ကျန်ငွေ<br><span id="sumBalance">0 Ks</span></div>
+            </div>
+
+            <h3 style="text-align: center; color: #555;">အဖွဲ့ဝင်များ၏ ထည့်ဝင်ငွေ စာရင်း</h3>
+            <table>
+                <thead><tr><th>အမည်</th><th>စုစုပေါင်း ထည့်ဝင်ငွေ</th></tr></thead>
+                <tbody id="summaryTableBody"></tbody>
+                <tfoot><tr><th>စုစုပေါင်း အားလုံး</th><th id="sumMemberTotal">0 Ks</th></tr></tfoot>
+            </table>
+
+            <h3 style="text-align: center; color: #555; margin-top: 30px;">📁 Project အလိုက် အသုံးစရိတ် စာရင်း</h3>
+            <table>
+                <thead><tr><th>Project (Directory)</th><th>အသုံးစရိတ် စုစုပေါင်း</th></tr></thead>
+                <tbody id="summaryProjectTableBody"></tbody>
+                <tfoot><tr><th>အသုံးစရိတ် အားလုံးပေါင်း</th><th id="sumProjectTotal">0 Ks</th></tr></tfoot>
+            </table>
+
+            <div class="btn-group" style="margin-top: 30px;">
+                <button class="btn btn-primary" style="background-color: #2e7d32;" onclick="downloadStyledExcel()">📊 Save to Excel (.xls)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="recordModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h3 id="modalTitle">နာမည်</h3>
+            <div class="stacked-form admin-only">
+                <div class="input-with-icon"><span>📅</span><input type="date" id="recordDate"></div>
+                <input type="number" id="recordAmount" placeholder="ပမာဏ (ဥပမာ - 10000)">
+                <input type="hidden" id="editIncomeIndex">
+                <button class="btn btn-add" id="btnSaveIncome" onclick="saveIncome()">💾 စာရင်းသွင်းမည်</button>
+            </div>
+            <table>
+                <thead><tr><th>ရက်စွဲ</th><th>ပမာဏ</th><th class="admin-only"></th></tr></thead>
+                <tbody id="recordTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="toast">✅ စာရင်းသွင်းပြီးပါပြီ</div>
+
+    <script>
+        // --- TOAST NOTIFICATION FUNCTION ---
+        function showToast(message, isError = false) {
+            let toast = document.getElementById("toast");
+            toast.innerText = message;
+            if(isError) {
+                toast.classList.add("error");
+            } else {
+                toast.classList.remove("error");
+            }
+            toast.className += " show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        // --- 1. FIREBASE INITIALIZATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCqSjmKwbK3bf-HA-Vn7vjbw22j-V0tKsw",
+            authDomain: "mv-fun-3fc46.firebaseapp.com",
+            projectId: "mv-fun-3fc46",
+            storageBucket: "mv-fun-3fc46.firebasestorage.app",
+            messagingSenderId: "1039317862106",
+            appId: "1:1039317862106:web:e663e601bad564f51847e3"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // --- 2. GLOBAL APP STATE ---
+        let accounts = [];
+        let currentAccount = localStorage.getItem('sys_current_account_firebase') || "Account 1";
+        let globalAdminPass = "123456"; 
+
+        let members = [];
+        let memberData = {};
+        let expenseData = [];
+        let projects = [];
+
+        let isAdmin = false; 
+        let currentMember = ""; 
+        let fundChartInstance = null;
+        let unsubscribeSnapshot = null;
+        let activeAccountDoc = ""; 
+
+        // --- 3. SYSTEM & DATA LOADING ---
+        window.onload = function() {
+            db.collection("system").doc("config").onSnapshot((doc) => {
+                if (doc.exists) {
+                    let data = doc.data();
+                    accounts = data.accounts || ["Account 1"];
+                    globalAdminPass = data.adminPassword || "123456";
+                } else {
+                    accounts = ["Account 1"];
+                    globalAdminPass = "123456";
+                    saveConfigToFirebase();
+                }
+
+                if(!accounts.includes(currentAccount)) {
+                    currentAccount = accounts[0];
+                    localStorage.setItem('sys_current_account_firebase', currentAccount);
+                    listenToAccountData();
+                }
+                loadAccountsUI();
+            }, (error) => {
+                document.getElementById('mainTitle').innerHTML = `❌ Firebase ချိတ်ဆက်မှု ကျရှုံးပါသည်`;
+                alert("⚠️ Firebase Rules ပိတ်နေပါသည်။\nကျေးဇူးပြု၍ Firebase Console ထဲမှ Rules များကို ပြင်ဆင်ပေးပါ။\nError: " + error.message);
+            });
+
+            listenToAccountData();
+        };
+
+        function listenToAccountData() {
+            if (activeAccountDoc === currentAccount) return; 
+            activeAccountDoc = currentAccount;
+
+            if(unsubscribeSnapshot) unsubscribeSnapshot();
+
+            let docRef = db.collection("fund_accounts").doc(currentAccount);
+            unsubscribeSnapshot = docRef.onSnapshot((doc) => {
+                document.getElementById('mainTitle').innerHTML = `📊 ရံပုံငွေ ( ${currentAccount} ) <span class="cloud-badge">🟢 Cloud Synced</span>`;
+                
+                if (doc.exists) {
+                    let data = doc.data();
+                    members = data.members || [];
+                    memberData = data.incomes || {};
+                    expenseData = data.expenses || [];
+                    projects = data.projects || [];
+                } else {
+                    members = ["Ko Soe Naing", "Ko Myo Min Latt", "Win Naing", "Kyaw Nay Aung", "Kyaw Htoo Myint", "Myo Min Tun", "Myat Thu Aung", "Nay Tun Naing", "Htet Thaw Zin Oo"];
+                    memberData = {};
+                    members.forEach(n => memberData[n] = []);
+                    expenseData = [];
+                    projects = ["MV NEPTUNE"];
+                    saveToFirebase(); 
+                }
+
+                renderMembers();
+                loadProjectsUI();
+                renderExpenses();
+                renderSummary();
+                updateChart();
+                updateAdminUI();
+                if(document.getElementById('recordModal').style.display === 'block') renderTable();
+            });
+        }
+
+        // --- 4. FIREBASE DATA WRITING ---
+        function saveToFirebase() {
+            return db.collection("fund_accounts").doc(currentAccount).set({
+                members: members,
+                incomes: memberData,
+                expenses: expenseData,
+                projects: projects
+            }).catch(err => {
+                showToast("❌ သိမ်းဆည်းခွင့် မရှိပါ။ (Rules ကိုစစ်ပါ)", true);
+            });
+        }
+
+        function saveConfigToFirebase() {
+            return db.collection("system").doc("config").set({
+                accounts: accounts,
+                adminPassword: globalAdminPass
+            }, { merge: true });
+        }
+
+        // --- 5. ACCOUNT MANAGEMENT ---
+        function loadAccountsUI() {
+            let select = document.getElementById('accountSelect'); select.innerHTML = "";
+            accounts.forEach(acc => {
+                let opt = document.createElement('option'); opt.value = acc; opt.innerText = acc;
+                if(acc === currentAccount) opt.selected = true; select.appendChild(opt);
+            });
+        }
+        
+        function changeAccount() { 
+            let sel = document.getElementById('accountSelect').value;
+            currentAccount = sel;
+            localStorage.setItem('sys_current_account_firebase', sel); 
+            document.getElementById('mainTitle').innerHTML = `⏳ ဒေတာများကို ရယူနေပါသည်...`;
+            listenToAccountData(); 
+        }
+        
+        async function createNewAccount() {
+            let accName = prompt("Account အသစ်အမည် ရိုက်ထည့်ပါ:");
+            if(accName && accName.trim() !== "") {
+                accName = accName.trim();
+                if(accounts.includes(accName)) { alert("ဤ Account အမည် ရှိပြီးသားဖြစ်ပါသည်။"); return; }
+                
+                let updatedAccounts = [...accounts, accName];
+                
+                db.collection("fund_accounts").doc(accName).set({
+                    members: ["Ko Soe Naing", "Ko Myo Min Latt", "Win Naing", "Kyaw Nay Aung", "Kyaw Htoo Myint", "Myo Min Tun", "Myat Thu Aung", "Nay Tun Naing", "Htet Thaw Zin Oo"],
+                    incomes: { "Ko Soe Naing":[], "Ko Myo Min Latt":[], "Win Naing":[], "Kyaw Nay Aung":[], "Kyaw Htoo Myint":[], "Myo Min Tun":[], "Myat Thu Aung":[], "Nay Tun Naing":[], "Htet Thaw Zin Oo":[] },
+                    expenses: [],
+                    projects: ["MV NEPTUNE"]
+                }).then(() => {
+                    accounts = updatedAccounts;
+                    return saveConfigToFirebase();
+                }).then(() => {
+                    currentAccount = accName;
+                    localStorage.setItem('sys_current_account_firebase', accName); 
+                    loadAccountsUI();
+                    listenToAccountData(); 
+                    showToast(`✅ Account အသစ် ဖန်တီးပြီးပါပြီ။`);
+                }).catch(err => {
+                    showToast("❌ Account အသစ်လုပ်ရာတွင် အခက်အခဲရှိပါသည်", true);
+                });
+            }
+        }
+
+        async function editAccountName() {
+            let newName = prompt("Account အမည်သစ် ရိုက်ထည့်ပါ:", currentAccount);
+            if(newName && newName.trim() !== "" && newName !== currentAccount) {
+                newName = newName.trim();
+                if(accounts.includes(newName)) { alert("ဤ Account အမည် ရှိပြီးသားဖြစ်ပါသည်။"); return; }
+                
+                let oldAccount = currentAccount;
+                try {
+                    let oldDoc = await db.collection("fund_accounts").doc(oldAccount).get();
+                    if(oldDoc.exists) {
+                        await db.collection("fund_accounts").doc(newName).set(oldDoc.data());
+                        await db.collection("fund_accounts").doc(oldAccount).delete();
+                    } else {
+                        await db.collection("fund_accounts").doc(newName).set({ members:[], incomes:{}, expenses:[], projects:[] });
+                    }
+
+                    let idx = accounts.indexOf(oldAccount);
+                    if(idx > -1) accounts[idx] = newName;
+                    await saveConfigToFirebase();
+
+                    currentAccount = newName;
+                    localStorage.setItem('sys_current_account_firebase', newName); 
+                    loadAccountsUI();
+                    listenToAccountData();
+                    showToast("✅ Account အမည် ပြောင်းလဲပြီးပါပြီ။"); 
+                } catch(err) {
+                    showToast("❌ ပြင်ဆင်ရာတွင် အခက်အခဲရှိပါသည်", true);
+                }
+            }
+        }
+
+        async function deleteCurrentAccount() {
+            if(accounts.length <= 1) { alert("အနည်းဆုံး Account တစ်ခု ကျန်ရှိရပါမည်။"); return; }
+            if(confirm(`⚠️ "${currentAccount}" Account နှင့် မှတ်တမ်းများကို အပြီးအပိုင် ဖျက်ပစ်မည်မှာ သေချာပါသလား?`)) {
+                try {
+                    let oldAccount = currentAccount;
+                    let remainingAccounts = accounts.filter(a => a !== oldAccount);
+
+                    currentAccount = remainingAccounts[0];
+                    localStorage.setItem('sys_current_account_firebase', currentAccount); 
+
+                    await db.collection("fund_accounts").doc(oldAccount).delete();
+
+                    accounts = remainingAccounts;
+                    await saveConfigToFirebase();
+                    loadAccountsUI();
+                    listenToAccountData();
+                    showToast("✅ Account ဖျက်လိုက်ပါပြီ။"); 
+                } catch(err) {
+                    showToast("❌ ဖျက်သိမ်းရာတွင် အခက်အခဲရှိပါသည်", true);
+                }
+            }
+        }
+
+        // --- 6. ADMIN AUTHENTICATION ---
+        function toggleAdmin() {
+            if (!isAdmin) {
+                let inputPass = prompt("Admin Password ရိုက်ထည့်ပါ။ (မူလ: 123456)");
+                if (inputPass === globalAdminPass) { isAdmin = true; updateAdminUI(); showToast("🔓 Admin အဖြစ် ဝင်ရောက်ပြီးပါပြီ");} 
+                else if (inputPass !== null) showToast("❌ Password မှားယွင်းနေပါသည်။", true);
+            } else { isAdmin = false; updateAdminUI(); showToast("🔒 Admin အဖြစ်မှ ထွက်လိုက်ပါပြီ");}
+        }
+
+        function changePassword() {
+            let oldPass = prompt("လက်ရှိ Password ရိုက်ထည့်ပါ။");
+            if (oldPass === globalAdminPass) { 
+                let newPass = prompt("Password အသစ် ရိုက်ထည့်ပါ။"); 
+                if (newPass && newPass.trim() !== "") { 
+                    globalAdminPass = newPass.trim();
+                    saveConfigToFirebase().then(() => {
+                        showToast("✅ Password ပြောင်းလဲပြီးပါပြီ။"); 
+                    });
+                } 
+            } else if (oldPass !== null) showToast("❌ Password မှားယွင်းနေပါသည်။", true);
+        }
+
+        function updateAdminUI() {
+            if (isAdmin) { document.body.classList.add('admin-active'); document.getElementById('adminToggleBtn').innerText = "🔓 Admin ထွက်မည်"; document.getElementById('adminToggleBtn').style.backgroundColor = "#FF5722"; } 
+            else { document.body.classList.remove('admin-active'); document.getElementById('adminToggleBtn').innerText = "🔒 Admin အဖြစ် ဝင်မည်"; document.getElementById('adminToggleBtn').style.backgroundColor = "#607D8B"; }
+            renderMembers(); renderExpenses(); if(document.getElementById('recordModal').style.display === 'block') renderTable();
+        }
+
+        function switchTab(tab) {
+            document.getElementById('membersView').style.display = 'none'; document.getElementById('expensesView').style.display = 'none'; document.getElementById('summaryView').style.display = 'none';
+            document.getElementById('btnMembers').classList.remove('active'); document.getElementById('btnExpenses').classList.remove('active'); document.getElementById('btnSummary').classList.remove('active');
+            if (tab === 'members') { document.getElementById('membersView').style.display = 'block'; document.getElementById('btnMembers').classList.add('active'); } 
+            else if (tab === 'expenses') { document.getElementById('expensesView').style.display = 'block'; document.getElementById('btnExpenses').classList.add('active'); renderExpenses(); } 
+            else if (tab === 'summary') { document.getElementById('summaryView').style.display = 'block'; document.getElementById('btnSummary').classList.add('active'); renderSummary(); }
+        }
+
+        // --- 7. APP LOGIC ---
+        function renderMembers() {
+            let ul = document.getElementById('memberList'); ul.innerHTML = "";
+            if (members.length === 0) { ul.innerHTML = "<p style='text-align:center; color:#888; margin-top:20px;'>အဖွဲ့ဝင် မရှိသေးပါ။</p>"; }
+            members.forEach(name => {
+                let li = document.createElement('li'); let delBtn = isAdmin ? `<button class="btn-icon btn-delete admin-only" onclick="event.stopPropagation(); deleteMember('${name}')">🗑️</button>` : '';
+                li.innerHTML = `<div style="flex:1; display:flex; align-items:center;" onclick="openModal('${name}')"><div class="avatar">${name.charAt(0)}</div> ${name}</div>${delBtn}`; ul.appendChild(li);
+            });
+        }
+        function addMember() { let name = prompt("အဖွဲ့ဝင်သစ် အမည်:"); if (name && name.trim() !== "" && !members.includes(name.trim())) { name = name.trim(); members.push(name); memberData[name] = []; saveToFirebase(); showToast("✅ အဖွဲ့ဝင်သစ် ထည့်သွင်းပြီးပါပြီ");} }
+        function deleteMember(name) { if(confirm(`"${name}" ကို အဖွဲ့ဝင်မှ ဖျက်ရန် သေချာပါသလား?`)) { members = members.filter(m => m !== name); delete memberData[name]; saveToFirebase(); showToast("🗑️ အဖွဲ့ဝင် ဖျက်လိုက်ပါပြီ");} }
+        
+        function updateChart() {
+            let ctx = document.getElementById('fundChart').getContext('2d'); 
+            let data = members.map(name => memberData[name] ? memberData[name].reduce((sum, rec) => sum + rec.amount, 0) : 0);
+            document.getElementById('chartInner').style.width = '100%';
+            if (fundChartInstance) fundChartInstance.destroy();
+            fundChartInstance = new Chart(ctx, { 
+                type: 'bar', data: { labels: members, datasets: [{ label: 'ထည့်ဝင်ငွေ (Ks)', data: data, backgroundColor: '#4CAF50', borderRadius: 4 }] }, 
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { font: { size: 10 } } }, x: { ticks: { font: { size: 9 } } } } } 
+            });
+        }
+
+        function openModal(name) { currentMember = name; document.getElementById('modalTitle').innerText = name; document.getElementById('recordModal').style.display = 'block'; resetIncomeForm(); renderTable(); }
+        function closeModal() { document.getElementById('recordModal').style.display = 'none'; }
+        function resetIncomeForm() { document.getElementById('recordDate').value = ""; document.getElementById('recordAmount').value = ""; document.getElementById('editIncomeIndex').value = ""; document.getElementById('btnSaveIncome').innerText = "💾 စာရင်းသွင်းမည်"; document.getElementById('btnSaveIncome').style.backgroundColor = "#4CAF50"; }
+        
+        function saveIncome() { 
+            let date = document.getElementById('recordDate').value; 
+            let amount = document.getElementById('recordAmount').value; 
+            let editIndex = document.getElementById('editIncomeIndex').value; 
+            if (date === "" || amount === "") { showToast("⚠️ အချက်အလက်များကို ပြည့်စုံစွာ ထည့်ပါ", true); return; } 
+            if (editIndex === "") memberData[currentMember].push({ date: date, amount: parseInt(amount) }); 
+            else memberData[currentMember][editIndex] = { date: date, amount: parseInt(amount) }; 
+            saveToFirebase(); 
+            resetIncomeForm(); 
+            showToast("✅ ထည့်ဝင်ငွေ စာရင်းသွင်းပြီးပါပြီ");
+        }
+        function editIncome(index) { let rec = memberData[currentMember][index]; document.getElementById('recordDate').value = rec.date; document.getElementById('recordAmount').value = rec.amount; document.getElementById('editIncomeIndex').value = index; document.getElementById('btnSaveIncome').innerText = "💾 ပြင်ဆင်မည်"; document.getElementById('btnSaveIncome').style.backgroundColor = "#FF9800"; }
+        function deleteIncome(index) { if(confirm("ဤစာရင်းကို ဖျက်ရန် သေချာပါသလား?")) { memberData[currentMember].splice(index, 1); saveToFirebase(); showToast("🗑️ မှတ်တမ်း ဖျက်လိုက်ပါပြီ");} }
+        
+        function renderTable() { let tbody = document.getElementById('recordTableBody'); tbody.innerHTML = ""; let records = memberData[currentMember] || []; if (records.length === 0) { tbody.innerHTML = `<tr><td colspan="${isAdmin ? '3' : '2'}">မှတ်တမ်း မရှိပါ။</td></tr>`; return; } records.forEach((record, index) => { let actionBtns = isAdmin ? `<td class="admin-only action-cell"><button class="btn-icon btn-edit" onclick="editIncome(${index})">✏️</button><button class="btn-icon btn-delete" onclick="deleteIncome(${index})">🗑️</button></td>` : `<td class="admin-only"></td>`; tbody.innerHTML += `<tr><td>${record.date}</td><td>${record.amount.toLocaleString()}</td>${actionBtns}</tr>`; }); }
+
+        function loadProjectsUI() { let select = document.getElementById('projectSelect'); select.innerHTML = ""; if(projects.length === 0) { let opt = document.createElement('option'); opt.value = ""; opt.innerText = "-- Directory မရှိပါ --"; select.appendChild(opt); } else { projects.forEach(p => { select.innerHTML += `<option value="${p}">${p}</option>`; }); } }
+        function addProject() { let newP = document.getElementById('newProjectInput').value.trim(); if (newP !== "" && !projects.includes(newP)) { projects.push(newP); document.getElementById('newProjectInput').value = ""; saveToFirebase(); showToast("✅ Directory အသစ် ဖွင့်ပြီးပါပြီ");} }
+        function editProjectTitle() { let cur = document.getElementById('projectSelect').value; if(!cur) return; let newName = prompt("အမည်သစ်:", cur); if(newName && newName.trim() !== "" && newName !== cur) { let idx = projects.indexOf(cur); if(idx > -1) projects[idx] = newName.trim(); expenseData.forEach(exp => { if(exp.project === cur) exp.project = newName.trim(); }); saveToFirebase(); showToast("✅ Directory အမည်ပြင်ပြီးပါပြီ");} }
+        function deleteProject() { let cur = document.getElementById('projectSelect').value; if(!cur) return; if(projects.length <= 1) { alert("အနည်းဆုံး Directory တစ်ခု ကျန်ရပါမည်။"); return; } if(confirm(`"${cur}" နှင့် မှတ်တမ်းများကို ဖျက်ရန် သေချာပါသလား?`)) { projects = projects.filter(p => p !== cur); expenseData = expenseData.filter(e => e.project !== cur); saveToFirebase(); showToast("🗑️ Directory ဖျက်လိုက်ပါပြီ");} }
+
+        function resetExpenseForm() { document.getElementById('expenseDate').value = ""; document.getElementById('expenseDesc').value = ""; document.getElementById('expenseAmount').value = ""; document.getElementById('editExpenseId').value = ""; document.getElementById('btnSaveExpense').innerText = "💾 စာရင်းသွင်းမည်"; document.getElementById('btnSaveExpense').style.backgroundColor = "#f44336"; }
+        function saveExpense() { 
+            let project = document.getElementById('projectSelect').value; if(!project || project === "") { showToast("⚠️ Directory အရင်ဖန်တီးပါ", true); return; } 
+            let date = document.getElementById('expenseDate').value; let desc = document.getElementById('expenseDesc').value; let amount = document.getElementById('expenseAmount').value; let editId = document.getElementById('editExpenseId').value; 
+            if (date === "" || desc === "" || amount === "") { showToast("⚠️ အချက်အလက်များကို ပြည့်စုံစွာ ထည့်ပါ", true); return; } 
+            if (editId === "") expenseData.push({ id: Date.now(), project: project, date: date, desc: desc, amount: parseInt(amount) }); 
+            else { let idx = expenseData.findIndex(e => e.id == editId); if(idx > -1) expenseData[idx] = { id: editId, project: project, date: date, desc: desc, amount: parseInt(amount) }; } 
+            saveToFirebase(); 
+            resetExpenseForm(); 
+            showToast("✅ အသုံးစရိတ် စာရင်းသွင်းပြီးပါပြီ");
+        }
+        function editExpense(id) { let exp = expenseData.find(e => e.id == id); if(exp) { document.getElementById('expenseDate').value = exp.date; document.getElementById('expenseDesc').value = exp.desc; document.getElementById('expenseAmount').value = exp.amount; document.getElementById('editExpenseId').value = exp.id; document.getElementById('btnSaveExpense').innerText = "💾 ပြင်ဆင်မည်"; document.getElementById('btnSaveExpense').style.backgroundColor = "#FF9800"; } }
+        function deleteExpense(id) { if(confirm("ဤစာရင်းကို ဖျက်ရန် သေချာပါသလား?")) { expenseData = expenseData.filter(e => e.id != id); saveToFirebase(); showToast("🗑️ မှတ်တမ်း ဖျက်လိုက်ပါပြီ");} }
+        
+        function renderExpenses() { let tbody = document.getElementById('expenseTableBody'); tbody.innerHTML = ""; let curProj = document.getElementById('projectSelect').value; if(!curProj) { tbody.innerHTML = `<tr><td colspan="${isAdmin ? '4' : '3'}">Directory အရင်ဖန်တီးပါ။</td></tr>`; return; } let filtered = expenseData.filter(e => e.project === curProj); if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="${isAdmin ? '4' : '3'}">အသုံးစရိတ် မရှိသေးပါ။</td></tr>`; return; } filtered.forEach(exp => { let actionBtns = isAdmin ? `<td class="admin-only action-cell"><button class="btn-icon btn-edit" onclick="editExpense(${exp.id})">✏️</button><button class="btn-icon btn-delete" onclick="deleteExpense(${exp.id})">🗑️</button></td>` : `<td class="admin-only"></td>`; tbody.innerHTML += `<tr><td>${exp.date}</td><td>${exp.desc}</td><td>${exp.amount.toLocaleString()}</td>${actionBtns}</tr>`; }); }
+
+        function renderSummary() {
+            let tbody = document.getElementById('summaryTableBody'); tbody.innerHTML = "";
+            let totalIncome = 0; let totalExpense = expenseData.reduce((s, e) => s + e.amount, 0); 
+            
+            members.forEach(name => {
+                let mTotal = (memberData[name] || []).reduce((s, r) => s + r.amount, 0); totalIncome += mTotal;
+                tbody.innerHTML += `<tr><td style="text-align:left;">${name}</td><td>${mTotal.toLocaleString()} Ks</td></tr>`;
+            });
+
+            let pTbody = document.getElementById('summaryProjectTableBody'); pTbody.innerHTML = "";
+            projects.forEach(proj => {
+                let pExps = expenseData.filter(e => e.project === proj);
+                let pTotal = pExps.reduce((s, e) => s + e.amount, 0);
+                pTbody.innerHTML += `<tr><td style="text-align:left;">📁 ${proj}</td><td>${pTotal.toLocaleString()} Ks</td></tr>`;
+            });
+
+            document.getElementById('sumIncome').innerText = totalIncome.toLocaleString() + " Ks"; document.getElementById('sumExpense').innerText = totalExpense.toLocaleString() + " Ks";
+            document.getElementById('sumBalance').innerText = (totalIncome - totalExpense).toLocaleString() + " Ks"; document.getElementById('sumMemberTotal').innerText = totalIncome.toLocaleString() + " Ks";
+            document.getElementById('sumProjectTotal').innerText = totalExpense.toLocaleString() + " Ks";
+        }
+
+        // --- 8. EXCEL EXPORT ---
+        function downloadStyledExcel() {
+            let fileName = prompt("သိမ်းဆည်းမည့် Excel ဖိုင်အမည်:", `${currentAccount}_Report`); 
+            if (!fileName) return; 
+
+            let totalIncome = document.getElementById('sumIncome').innerText.replace(' Ks', '').replace(/,/g, ''); 
+            let totalExpense = document.getElementById('sumExpense').innerText.replace(' Ks', '').replace(/,/g, ''); 
+            let balance = document.getElementById('sumBalance').innerText.replace(' Ks', '').replace(/,/g, '');
+
+            let html = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="UTF-8"><style>table { border-collapse: collapse; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 11pt; } td, th { padding: 5px; vertical-align: middle; border: 1px solid #000; } .desc-cell { white-space: normal; word-wrap: break-word; }</style></head>
+                <body>
+                    <table>
+                        <colgroup><col width="180"><col width="120"><col width="300"><col width="150"></colgroup>
+                        <tr><td colspan="4" style="background-color: #FFFF00; font-weight: bold; text-align: center; font-size: 14pt; height: 35px;">=== SUMMARY (${currentAccount}) ===</td></tr>
+                        <tr><td style="background-color: #92D050;">Total Income</td><td colspan="3" style="background-color: #92D050; text-align: left; font-weight: bold;">${totalIncome}</td></tr>
+                        <tr><td style="background-color: #FF0000; color: white;">Total Expense</td><td colspan="3" style="background-color: #FF0000; color: white; text-align: left; font-weight: bold;">${totalExpense}</td></tr>
+                        <tr><td style="background-color: #00B0F0;">Balance</td><td colspan="3" style="background-color: #00B0F0; text-align: left; font-weight: bold;">${balance}</td></tr>
+                        <tr><td colspan="4" style="border:none;"></td></tr>
+                        <tr><td colspan="4" style="background-color: #92D050; font-weight: bold; text-align: center; font-size: 12pt; height: 30px;">=== ALL INCOMES DETAILS ===</td></tr>
+                        <tr><td style="background-color: #FFFF00; font-weight: bold; text-align: center; height: 25px;">Member Name</td><td style="background-color: #FFFF00; font-weight: bold; text-align: center;">Date</td><td colspan="2" style="background-color: #FFFF00; font-weight: bold; text-align: center;">Amount (Ks)</td></tr>
+            `;
+
+            members.forEach(name => { 
+                let records = memberData[name] || []; 
+                records.forEach(rec => { html += `<tr><td style="text-align: center;">${name}</td><td style="text-align: center;">${rec.date}</td><td colspan="2" style="text-align: center;">${rec.amount}</td></tr>`; }); 
+            });
+
+            html += `<tr><td colspan="4" style="border:none;"></td></tr><tr><td colspan="4" style="background-color: #9933FF; color: white; font-weight: bold; text-align: center; font-size: 12pt; height: 30px;">=== ALL EXPENSES DETAILS ===</td></tr><tr><td style="background-color: #FFFF00; font-weight: bold; text-align: center; height: 25px;">Directory</td><td style="background-color: #00B0F0; font-weight: bold; text-align: center;">Date</td><td style="background-color: #92D050; font-weight: bold; text-align: center;">Description</td><td style="background-color: #FF0000; color: white; font-weight: bold; text-align: center;">Amount (Ks)</td></tr>`;
+
+            expenseData.forEach(exp => { html += `<tr><td style="text-align: center;">${exp.project}</td><td style="text-align: center;">${exp.date}</td><td class="desc-cell" style="text-align: center;">${exp.desc}</td><td style="text-align: center;">${exp.amount}</td></tr>`; }); 
+            html += `</table></body></html>`;
+
+            let blob = new Blob([html], { type: 'application/vnd.ms-excel' }); let url = URL.createObjectURL(blob); let link = document.createElement("a"); link.href = url; link.download = fileName + `.xls`; document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
