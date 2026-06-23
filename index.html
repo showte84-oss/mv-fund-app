@@ -11,24 +11,17 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
     <style>
-        /* အခြေခံဒီဇိုင်း */
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; display: flex; justify-content: center; }
         .container { background-color: white; width: 100%; max-width: 650px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); padding: 20px; position: relative; overflow: hidden;}
-
         .header-controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; border-bottom: 2px solid #eee; padding-bottom: 15px;}
         .account-selector { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #e3f2fd; padding: 10px; border-radius: 8px; }
         .admin-controls { display: flex; justify-content: space-between; gap: 10px; }
-        
-        /* Admin မှသာ မြင်ရမည့်အရာများ */
         body:not(.admin-active) .admin-only { display: none !important; }
-
         h2 { text-align: center; color: #333; margin-bottom: 20px; margin-top: 5px; }
         .cloud-badge { display: inline-block; font-size: 12px; background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 12px; vertical-align: middle; margin-left: 10px;}
-
         .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #ddd; }
         .tab-btn { flex: 1; background: none; border: none; padding: 10px; font-size: 15px; cursor: pointer; font-weight: bold; color: #777; transition: 0.3s; }
         .tab-btn.active { color: #4CAF50; border-bottom: 3px solid #4CAF50; }
-
         input, select { padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; outline: none; width: 100%; font-family: inherit; font-size: 15px; }
         .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; transition: 0.2s; }
         .btn-sm { padding: 6px 10px; font-size: 13px; }
@@ -38,72 +31,39 @@
         .btn-secondary { background-color: #FF9800; }
         .btn-danger { background-color: #9e9e9e; }
         .btn-auth { background-color: #607D8B; }
-        
         .action-cell { display: flex; justify-content: center; gap: 8px; align-items: center; border: none;}
         .btn-icon { padding: 6px 10px; font-size: 14px; border-radius: 4px; border: none; cursor: pointer; color: white; transition: 0.2s; display: inline-flex; align-items: center; }
         .btn-edit { background-color: #FFC107; color: #000; }
         .btn-delete { background-color: #f44336; color: white; }
-
         ul { list-style-type: none; padding: 0; margin: 0; }
         li { background-color: #fff; border: 1px solid #ddd; margin-bottom: 10px; padding: 10px 15px; border-radius: 5px; font-size: 17px; color: #555; transition: 0.3s; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
-        
         .avatar { background-color: #4CAF50; color: white; width: 35px; height: 35px; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-right: 15px; font-weight: bold; font-size: 16px; }
-
         table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
         th, td { border: 1px solid #ddd; padding: 10px; text-align: center; vertical-align: middle; }
         th { background-color: #4CAF50; color: white; }
         tfoot th { background-color: #333; color: white; text-align: right; padding-right: 15px; }
         tfoot th:last-child { text-align: center; }
-
         .modal { display: none; position: fixed; z-index: 10; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); overflow-y: auto;}
         .modal-content { background-color: #fefefe; margin: 5% auto; padding: 20px; border: 1px solid #888; width: 95%; max-width: 500px; border-radius: 10px; }
         .close-btn { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; margin-top: -10px;}
-
         .stacked-form { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; margin-bottom: 20px; background-color: #f9f9f9; padding: 15px; border-radius: 8px; border: 1px solid #eee; }
         .input-with-icon { display: flex; align-items: center; border: 1px solid #ccc; border-radius: 5px; padding: 0 10px; background: white; }
         .input-with-icon input { border: none; padding: 10px; width: 100%; }
-
         .directory-box { background-color: #e9ecef; padding: 15px; border-radius: 8px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px; }
         .directory-row { display: flex; gap: 5px; align-items: center; }
-
         .dashboard { display: flex; gap: 10px; margin-bottom: 20px; }
         .dash-card { flex: 1; padding: 15px 5px; border-radius: 8px; text-align: center; color: white; font-weight: bold; font-size: 14px; }
         .dash-card span { font-size: 18px; display: block; margin-top: 8px; }
         .bg-income { background-color: #4CAF50; }
         .bg-expense { background-color: #f44336; }
         .bg-balance { background-color: #2196F3; }
-
         .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
-        
         .chart-container { margin-top: 25px; padding-top: 15px; border-top: 2px solid #eee; }
         .chart-wrapper { width: 100%; }
         .chart-inner { width: 100%; height: 180px; } 
 
-        /* အောင်မြင်ကြောင်း အသိပေးသည့် စနစ် (Toast Notification) */
-        #toast {
-            visibility: hidden;
-            min-width: 250px;
-            background-color: #4CAF50;
-            color: #fff;
-            text-align: center;
-            border-radius: 8px;
-            padding: 14px 20px;
-            position: fixed;
-            z-index: 1000;
-            left: 50%;
-            bottom: 30px;
-            transform: translateX(-50%);
-            font-size: 15px;
-            font-weight: bold;
-            box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
-            opacity: 0;
-            transition: opacity 0.4s, bottom 0.4s;
-        }
-        #toast.show {
-            visibility: visible;
-            opacity: 1;
-            bottom: 50px;
-        }
+        #toast { visibility: hidden; min-width: 250px; background-color: #4CAF50; color: #fff; text-align: center; border-radius: 8px; padding: 14px 20px; position: fixed; z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 15px; font-weight: bold; box-shadow: 0px 4px 10px rgba(0,0,0,0.2); opacity: 0; transition: opacity 0.4s, bottom 0.4s; }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
         #toast.error { background-color: #f44336; }
     </style>
 </head>
@@ -226,20 +186,16 @@
     <div id="toast">✅ စာရင်းသွင်းပြီးပါပြီ</div>
 
     <script>
-        // --- TOAST NOTIFICATION FUNCTION ---
         function showToast(message, isError = false) {
             let toast = document.getElementById("toast");
             toast.innerText = message;
-            if(isError) {
-                toast.classList.add("error");
-            } else {
-                toast.classList.remove("error");
-            }
+            if(isError) toast.classList.add("error");
+            else toast.classList.remove("error");
             toast.className += " show";
             setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
         }
 
-        // --- 1. FIREBASE INITIALIZATION ---
+        // --- FIREBASE SETUP ---
         const firebaseConfig = {
             apiKey: "AIzaSyCqSjmKwbK3bf-HA-Vn7vjbw22j-V0tKsw",
             authDomain: "mv-fun-3fc46.firebaseapp.com",
@@ -251,7 +207,7 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        // --- 2. GLOBAL APP STATE ---
+        // --- VARIABLES ---
         let accounts = [];
         let currentAccount = localStorage.getItem('sys_current_account_firebase') || "Account 1";
         let globalAdminPass = "123456"; 
@@ -267,7 +223,7 @@
         let unsubscribeSnapshot = null;
         let activeAccountDoc = ""; 
 
-        // --- 3. SYSTEM & DATA LOADING ---
+        // --- SYSTEM START ---
         window.onload = function() {
             db.collection("system").doc("config").onSnapshot((doc) => {
                 if (doc.exists) {
@@ -329,7 +285,7 @@
             });
         }
 
-        // --- 4. FIREBASE DATA WRITING ---
+        // --- SAVE TO FIREBASE ---
         function saveToFirebase() {
             return db.collection("fund_accounts").doc(currentAccount).set({
                 members: members,
@@ -348,7 +304,7 @@
             }, { merge: true });
         }
 
-        // --- 5. ACCOUNT MANAGEMENT ---
+        // --- ACCOUNT SELECTION ---
         function loadAccountsUI() {
             let select = document.getElementById('accountSelect'); select.innerHTML = "";
             accounts.forEach(acc => {
@@ -447,7 +403,7 @@
             }
         }
 
-        // --- 6. ADMIN AUTHENTICATION ---
+        // --- ADMIN CONTROLS ---
         function toggleAdmin() {
             if (!isAdmin) {
                 let inputPass = prompt("Admin Password ရိုက်ထည့်ပါ။ (မူလ: 123456)");
@@ -462,9 +418,7 @@
                 let newPass = prompt("Password အသစ် ရိုက်ထည့်ပါ။"); 
                 if (newPass && newPass.trim() !== "") { 
                     globalAdminPass = newPass.trim();
-                    saveConfigToFirebase().then(() => {
-                        showToast("✅ Password ပြောင်းလဲပြီးပါပြီ။"); 
-                    });
+                    saveConfigToFirebase().then(() => { showToast("✅ Password ပြောင်းလဲပြီးပါပြီ။"); });
                 } 
             } else if (oldPass !== null) showToast("❌ Password မှားယွင်းနေပါသည်။", true);
         }
@@ -483,7 +437,7 @@
             else if (tab === 'summary') { document.getElementById('summaryView').style.display = 'block'; document.getElementById('btnSummary').classList.add('active'); renderSummary(); }
         }
 
-        // --- 7. APP LOGIC ---
+        // --- APP LOGIC ---
         function renderMembers() {
             let ul = document.getElementById('memberList'); ul.innerHTML = "";
             if (members.length === 0) { ul.innerHTML = "<p style='text-align:center; color:#888; margin-top:20px;'>အဖွဲ့ဝင် မရှိသေးပါ။</p>"; }
@@ -511,15 +465,11 @@
         function resetIncomeForm() { document.getElementById('recordDate').value = ""; document.getElementById('recordAmount').value = ""; document.getElementById('editIncomeIndex').value = ""; document.getElementById('btnSaveIncome').innerText = "💾 စာရင်းသွင်းမည်"; document.getElementById('btnSaveIncome').style.backgroundColor = "#4CAF50"; }
         
         function saveIncome() { 
-            let date = document.getElementById('recordDate').value; 
-            let amount = document.getElementById('recordAmount').value; 
-            let editIndex = document.getElementById('editIncomeIndex').value; 
+            let date = document.getElementById('recordDate').value; let amount = document.getElementById('recordAmount').value; let editIndex = document.getElementById('editIncomeIndex').value; 
             if (date === "" || amount === "") { showToast("⚠️ အချက်အလက်များကို ပြည့်စုံစွာ ထည့်ပါ", true); return; } 
             if (editIndex === "") memberData[currentMember].push({ date: date, amount: parseInt(amount) }); 
             else memberData[currentMember][editIndex] = { date: date, amount: parseInt(amount) }; 
-            saveToFirebase(); 
-            resetIncomeForm(); 
-            showToast("✅ ထည့်ဝင်ငွေ စာရင်းသွင်းပြီးပါပြီ");
+            saveToFirebase(); resetIncomeForm(); showToast("✅ ထည့်ဝင်ငွေ စာရင်းသွင်းပြီးပါပြီ");
         }
         function editIncome(index) { let rec = memberData[currentMember][index]; document.getElementById('recordDate').value = rec.date; document.getElementById('recordAmount').value = rec.amount; document.getElementById('editIncomeIndex').value = index; document.getElementById('btnSaveIncome').innerText = "💾 ပြင်ဆင်မည်"; document.getElementById('btnSaveIncome').style.backgroundColor = "#FF9800"; }
         function deleteIncome(index) { if(confirm("ဤစာရင်းကို ဖျက်ရန် သေချာပါသလား?")) { memberData[currentMember].splice(index, 1); saveToFirebase(); showToast("🗑️ မှတ်တမ်း ဖျက်လိုက်ပါပြီ");} }
@@ -538,9 +488,7 @@
             if (date === "" || desc === "" || amount === "") { showToast("⚠️ အချက်အလက်များကို ပြည့်စုံစွာ ထည့်ပါ", true); return; } 
             if (editId === "") expenseData.push({ id: Date.now(), project: project, date: date, desc: desc, amount: parseInt(amount) }); 
             else { let idx = expenseData.findIndex(e => e.id == editId); if(idx > -1) expenseData[idx] = { id: editId, project: project, date: date, desc: desc, amount: parseInt(amount) }; } 
-            saveToFirebase(); 
-            resetExpenseForm(); 
-            showToast("✅ အသုံးစရိတ် စာရင်းသွင်းပြီးပါပြီ");
+            saveToFirebase(); resetExpenseForm(); showToast("✅ အသုံးစရိတ် စာရင်းသွင်းပြီးပါပြီ");
         }
         function editExpense(id) { let exp = expenseData.find(e => e.id == id); if(exp) { document.getElementById('expenseDate').value = exp.date; document.getElementById('expenseDesc').value = exp.desc; document.getElementById('expenseAmount').value = exp.amount; document.getElementById('editExpenseId').value = exp.id; document.getElementById('btnSaveExpense').innerText = "💾 ပြင်ဆင်မည်"; document.getElementById('btnSaveExpense').style.backgroundColor = "#FF9800"; } }
         function deleteExpense(id) { if(confirm("ဤစာရင်းကို ဖျက်ရန် သေချာပါသလား?")) { expenseData = expenseData.filter(e => e.id != id); saveToFirebase(); showToast("🗑️ မှတ်တမ်း ဖျက်လိုက်ပါပြီ");} }
