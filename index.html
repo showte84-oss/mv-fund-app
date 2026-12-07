@@ -137,7 +137,6 @@
             <div class="admin-only" style="text-align: right; margin-bottom: 15px;">
                 <button class="btn btn-add" onclick="addMember()">+ အဖွဲ့ဝင်သစ် ထည့်မည်</button>
             </div>
-            <p style="margin:0 0 10px;color:#607d8b;font-size:14px;">စာရင်းကြည့်ရန် အဖွဲ့ဝင်အမည်ကိုနှိပ်ပါ။ Admin မဟုတ်ပါက မှတ်တမ်းများကို ကြည့်ရှုနိုင်ပြီး ပြင်ဆင်/ဖျက်၍မရပါ။</p>
             <ul id="memberList"></ul>
             <div class="chart-container">
                 <h3 style="text-align: center; color: #555; font-size: 14px;">အဖွဲ့ဝင်များ၏ ထည့်ဝင်ငွေ အချိုးအစား</h3>
@@ -198,11 +197,7 @@
                 <tbody id="summaryProjectTableBody"></tbody>
                 <tfoot><tr><th>အသုံးစရိတ် အားလုံးပေါင်း</th><th id="sumProjectTotal">0 Ks</th></tr></tfoot>
             </table>
-
-            <div style="margin:12px 0;padding:12px;background:#fff8e1;border-left:4px solid #ffb300;border-radius:6px;font-size:14px;line-height:1.6;">
-                ဤ HTML ဖိုင်သည် အချက်အလက်များကို ဖွင့်ထားသော browser နှင့် စက်ထဲတွင်သာ သိမ်းဆည်းပါသည်။ Google Sheets အလိုအလျောက် sync နှင့် Android ၏ Excel/Drive သိမ်းဆည်းမှု လုပ်ဆောင်ချက်များ မပါဝင်ပါ။
-            </div>
-            <div class="btn-group" style="margin-top: 30px;">
+<div class="btn-group" style="margin-top: 30px;">
                 <button class="btn btn-primary" style="background-color: #2e7d32;" onclick="downloadStyledExcel(false)">📊 Excel ဖိုင် (.xlsx) သိမ်းမည်</button>
                 <button class="btn btn-primary" style="background-color:#0f9d58;" onclick="downloadStyledExcel(true)">☁️ Google Drive သို့ Export</button>
                 <button class="btn btn-auth admin-only" onclick="backupDataToDevice()">💾 Save to Device (Backup ဖုန်းထဲသိမ်းမည်)</button>
@@ -210,11 +205,7 @@
                 
                 <input type="file" id="restoreFile" style="display:none;" accept=".json,application/json,text/json" onchange="restoreDataFromDevice(event)">
             </div>
-            <div style="margin-top:12px;padding:12px;background:#eef5ff;border-left:4px solid #0070c0;border-radius:6px;font-size:14px;line-height:1.6;">
-                <strong>Google Drive ဖြင့် member များကို ကြည့်ခွင့်ပေးရန်:</strong>
-                                “Google Drive သို့ Export” ကိုနှိပ်ပြီး ဖိုင်သိမ်းမည့်နေရာအဖြစ် Drive ကိုရွေးပါ။ သိမ်းပြီးနောက် Drive app ထဲရှိ Excel ဖိုင်၏ <strong>Share</strong> မှတစ်ဆင့် member များ၏ Google အီးမေးလ်လိပ်စာကို ထည့်ပြီး <strong>Viewer</strong> (ကြည့်ရှုခွင့်) ပေးပါ။
-                ဤဖိုင်သည် ထုတ်ယူခဲ့သည့်အချိန်ရှိ စာရင်းကိုသာ ဖော်ပြသောကြောင့် စာရင်းပြောင်းလဲပါက ဖိုင်ကို ထပ်မံထုတ်ယူပြီး မျှဝေပါ။</div>
-        </div>
+</div>
     </div>
 
     <div id="recordModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
